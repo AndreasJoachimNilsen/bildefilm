@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bildefilm">
+<meta name="theme-color" content="#14141c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+<title>Bildefilm</title>
+</head>
+<body>
+
+<!-- ============ HJEM ============ -->
+<section id="home" class="screen">
+  <header class="topbar">
+    <h1>🎬 Bildefilm</h1>
+  </header>
+  <div id="installHint" class="hint hidden">
+    For å bruke appen uten nett: trykk <b>Del</b>-knappen <span class="share-ico">⬆︎</span> i Safari og velg <b>«Legg til på Hjem-skjerm»</b>.
+  </div>
+  <button id="newFilm" class="big-btn">＋ Ny film</button>
+  <div id="filmList" class="film-list"></div>
+  <p id="emptyMsg" class="muted center hidden">Ingen filmer ennå. Trykk «Ny film» for å starte!</p>
+</section>
+
+<!-- ============ STUDIO (kamera) ============ -->
+<section id="studio" class="screen hidden">
+  <div id="stage" class="stage">
+    <video id="video" playsinline muted autoplay></video>
+    <img id="onion" class="onion" alt="">
+    <div id="grid" class="grid hidden"></div>
+    <div id="flash" class="flash"></div>
+    <div id="countdown" class="countdown hidden"></div>
+    <div id="steady" class="steady hidden">Hold stødig …</div>
+    <div id="camError" class="cam-error hidden"></div>
+  </div>
+
+  <header class="studio-top">
+    <button id="backHome" class="icon-btn" aria-label="Tilbake">‹</button>
+    <div class="studio-title"><span id="modeIcon"></span> <span id="filmName"></span> · <span id="frameCount">0</span> bilder</div>
+    <button id="flipCam" class="icon-btn" aria-label="Bytt kamera">🔄</button>
+  </header>
+  <div id="banner" class="banner hidden"></div>
+
+  <div class="studio-tools">
+    <button id="onionToggle" class="tool on" aria-label="Vis forrige bilde">👻</button>
+    <input id="onionOpacity" class="vslider" type="range" min="0" max="90" value="40" aria-label="Gjennomsiktighet">
+    <button id="gridToggle" class="tool" aria-label="Rutenett">#</button>
+    <button id="triggerBtn" class="tool tripod-only" aria-label="Klapp eller stemme">🎤</button>
+    <div id="micBox" class="mic-box hidden">
+      <div class="meter"><div id="meterBar"></div><div id="meterThr"></div></div>
+      <input id="clapSens" class="vslider small" type="range" min="1" max="10" value="5" aria-label="Følsomhet">
+    </div>
+    <button id="timerBtn" class="tool on tripod-only" aria-label="Nedtelling">⏱<small id="timerLabel">3</small></button>
+    <button id="guideBtn" class="tool on-soft" aria-label="Hjelp">❓</button>
+  </div>
+
+  <div class="studio-bottom">
+    <div id="strip" class="strip"></div>
+    <div class="controls">
+      <button id="importBtn" class="ctrl" aria-label="Hent fra bilder">🖼️<small>Hent</small></button>
+      <button id="undoBtn" class="ctrl" aria-label="Angre">↩️<small>Angre</small></button>
+      <button id="shutter" class="shutter" aria-label="Ta bilde"></button>
+      <button id="peekBtn" class="ctrl" aria-label="Sammenlign">👀<small>Hold</small></button>
+      <button id="playBtn" class="ctrl" aria-label="Spill av">▶️<small>Spill</small></button>
+    </div>
+  </div>
+  <div id="toast" class="toast hidden"></div>
+  <input id="importInput" type="file" accept="image/*" multiple hidden>
+</section>
+
+<!-- ============ AVSPILLING / EKSPORT ============ -->
+<section id="player" class="screen hidden">
+  <header class="topbar">
+    <button id="backStudio" class="icon-btn" aria-label="Tilbake">‹</button>
+    <h2 id="playerTitle"></h2>
+    <span style="width:44px"></span>
+  </header>
+  <div class="player-stage">
+    <canvas id="playCanvas"></canvas>
+  </div>
+  <div class="player-controls">
+    <div class="fps-row">
+      <span>🐢</span>
+      <input id="fps" type="range" min="2" max="24" value="8">
+      <span>🐇</span>
+      <b id="fpsLabel">8 bilder/sek</b>
+    </div>
+    <div class="row">
+      <button id="stabBtn" class="opt-btn">🎯 Rett opp: <b>Av</b></button>
+      <button id="blendBtn" class="opt-btn">✨ Myk overgang: <b>Av</b></button>
+    </div>
+    <div class="row">
+      <button id="playPause" class="big-btn half">⏸ Pause</button>
+      <button id="exportBtn" class="big-btn half accent">💾 Lag video</button>
+    </div>
+    <p id="exportStatus" class="muted center"></p>
+    <button id="saveBtn" class="big-btn accent hidden">📲 Lagre i Bilder</button>
+  </div>
+</section>
+
+<!-- ============ BILDEVISNING ============ -->
+<div id="frameModal" class="modal hidden">
+  <div class="modal-inner">
+    <img id="frameBig" alt="">
+    <p id="frameInfo" class="center"></p>
+    <div class="row">
+      <button id="framePrev" class="big-btn third">‹</button>
+      <button id="frameDel" class="big-btn third danger">🗑 Slett</button>
+      <button id="frameNext" class="big-btn third">›</button>
+    </div>
+    <div class="row">
+      <button id="frameDup" class="big-btn half">⧉ Kopier bildet</button>
+      <button id="frameClose" class="big-btn half">Lukk</button>
+    </div>
+    <button id="frameErase" class="big-btn accent hidden" style="margin-top:10px">✋ Fjern hånd</button>
+  </div>
+</div>
+
+<!-- ============ FJERN HÅND ============ -->
+<div id="eraseModal" class="modal hidden">
+  <div class="modal-inner">
+    <p class="center">✋ Gni med fingeren over hånden.<br>Bakgrunnen kommer frem der du gnir.</p>
+    <canvas id="eraseCanvas"></canvas>
+    <div class="fps-row" style="margin-top:8px">
+      <span>🖌️</span>
+      <input id="brush" type="range" min="2" max="14" value="6" aria-label="Penselstørrelse">
+      <button id="eraseRestore" class="opt-btn hidden" style="flex:none">Original</button>
+    </div>
+    <div class="row">
+      <button id="eraseUndo" class="big-btn third">↩️ Angre</button>
+      <button id="eraseCancel" class="big-btn third">Avbryt</button>
+      <button id="eraseSave" class="big-btn third accent">✅ Lagre</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ FILMVALG ============ -->
+<div id="filmMenu" class="modal hidden">
+  <div class="modal-inner">
+    <h2 id="filmMenuTitle" class="center"></h2>
+    <button id="fmRename" class="big-btn">✏️ Gi nytt navn</button>
+    <button id="fmMode" class="big-btn" style="margin-top:10px"></button>
+    <button id="fmDelete" class="big-btn danger" style="margin-top:10px">🗑 Slett filmen</button>
+    <button id="fmClose" class="big-btn" style="margin-top:22px">Lukk</button>
+  </div>
+</div>
+
+<!-- ============ VELG MODUS ============ -->
+<div id="modeModal" class="modal hidden">
+  <div class="modal-inner">
+    <h2 class="center">Hvordan skal du filme?</h2>
+    <button class="mode-card" data-mode="tripod">
+      <span class="mode-ico">📐</span>
+      <span><b>Med stativ</b><br>Telefonen står helt stille. Du klapper eller sier «Ta bilde». Gir best film, og hender kan fjernes.</span>
+    </button>
+    <button class="mode-card" data-mode="hand">
+      <span class="mode-ico">🤳</span>
+      <span><b>Uten stativ</b><br>Du holder telefonen selv. Appen retter opp bildene etterpå, men filmen blir litt mer urolig.</span>
+    </button>
+    <button id="modeCancel" class="big-btn" style="margin-top:12px">Avbryt</button>
+  </div>
+</div>
+
+<!-- ============ VEILEDNING ============ -->
+<div id="guideModal" class="modal hidden">
+  <div class="modal-inner guide">
+    <div id="guideBody"></div>
+    <button id="guideClose" class="big-btn accent">Jeg er klar! 🎬</button>
+  </div>
+</div>
+
+<script src="mp4-muxer.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
